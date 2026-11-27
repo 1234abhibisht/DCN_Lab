@@ -4,6 +4,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+// Helper for Optimal: finds the loaded page used farthest in the future
 int findFarthestPage(const unordered_set<int>& frames, const vector<int>& pages, int nextIdx) {
     int victim = -1;
     int farthest = nextIdx;
@@ -25,25 +26,40 @@ int findFarthestPage(const unordered_set<int>& frames, const vector<int>& pages,
             return f;
         }
     }
-    return victim;
+
+    // Fallback if all pages appear at nextIdx (not possible with distinct frames, kept for safety)
+    return (victim == -1) ? *frames.begin() : victim;
 }
-int optimalReplacement(vector<int> &pages, int capacity) {
-    unordered_set<int> memory;
-    int pagefaults = 0;
-    // to track page that will be used farthest in future we will use a function
-    for(auto it : pages) {
-        if(memory.find(it) != memory.end()) {
+
+// 3. Optimal Page Replacement (OPT)
+// Time: O(N^2 * F), Space: O(F)
+int optimalPageReplacement(const vector<int>& pages, int capacity) {
+    unordered_set<int> frames;
+    int pageFaults = 0;
+
+    for (int i = 0; i < (int)pages.size(); i++) {
+        int page = pages[i];
+
+        // Page Hit
+        if (frames.find(page) != frames.end()) {
             continue;
         }
-        pagefaults++;
-        if(memory.size() == capacity) {
-            int page_to_remove;
-            memory.erase(page_to_remove);
+
+        // Page Fault
+        pageFaults++;
+
+        // If RAM is full, evict the page needed farthest in the future
+        if ((int)frames.size() == capacity) {
+            int victim = findFarthestPage(frames, pages, i + 1);
+            frames.erase(victim);
         }
-        memory.insert(it);
+
+        frames.insert(page);
     }
-    return pagefaults;
+
+    return pageFaults;
 }
+
 int main() {
     vector<int> pages = {7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2};
     int capacity = 4;
